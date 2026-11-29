@@ -67,6 +67,7 @@ Observe + Improve
 
 ![System architecture](docs/architecture.png)
 
+```text
 Employee / HR User
         ↓
 HTML / CSS / JavaScript Web UI
@@ -91,6 +92,7 @@ Groq LLM
 Grounded HR Answer
   ↓
 Agent Trace + Audit Logging
+```
 
 ## 4. Agentic RAG Workflow
 
@@ -320,6 +322,7 @@ Generate External Answer
 Ask an ambiguous HR question such as: **What happens if mine is wrong?**
 
 If neither private nor web evidence is sufficient, the workflow can rewrite the query, retry the KB, and eventually stop with insufficient evidence rather than hallucinating.
+```text
 Router → KB
 Private KB Retrieval
 Evidence Grade → WEAK
@@ -327,7 +330,7 @@ Web Search → If appropriate
 Rewrite Query
 Retry Retrieval
 Insufficient Evidence → If still unsupported
-
+```
 
 ## 9. What Changed From the IT Support Reference
 
