@@ -5,7 +5,8 @@ An end-to-end Forward Deployed Engineer (FDE) project that converts an Agentic R
 ## 1. Business Problem
 
 ### Customer
-NovaRetail, a fictional 3,000-employee retail company.
+NovaCore Technologies, a fictional software services company
+headquartered in Hyderabad, India.
 
 ### Problem
 The HR team maintains many internal documents: leave policies, remote-work rules, payroll guidance, benefits information, onboarding procedures, conduct policies, and HR operations runbooks.
@@ -66,24 +67,30 @@ Observe + Improve
 
 ![System architecture](docs/architecture.png)
 
-```text
 Employee / HR User
         ↓
-HTML/CSS/JavaScript Web UI
+HTML / CSS / JavaScript Web UI
         ↓ POST /api/chat
-FastAPI
+FastAPI Backend
         ↓
 LangGraph Agentic RAG Controller
         ↓
- ┌───────────────┬─────────────────┐
- ↓               ↓
-Private HR KB    Tavily Web Search
-Pinecone         (fallback only)
- └───────┬───────┘
-         ↓
-OpenAI LLM
-Grounded Answer
-```
+  ┌───────────────┬─────────────────┐
+  ↓               ↓
+Private HR KB     Tavily Web Search
+Pinecone          (Fallback Only)
+  ↓
+Hugging Face Sentence Transformers
+Embeddings
+  ↓
+Relevant Document Chunks
+  ↓
+Groq LLM
+(openai/gpt-oss-120b)
+  ↓
+Grounded HR Answer
+  ↓
+Agent Trace + Audit Logging
 
 ## 4. Agentic RAG Workflow
 
@@ -125,42 +132,81 @@ Generate from KB   [4] Tavily Web Search
 | Layer | Technology | Purpose |
 |---|---|---|
 | Agent workflow | LangGraph | Stateful routing and conditional decisions |
-| LLM | OpenAI | Routing, grading, rewriting, answer generation |
-| Embeddings | OpenAI `text-embedding-3-small` | Vector embeddings |
-| Vector DB | Pinecone | Private enterprise HR knowledge base |
+| LLM | Groq API-GPT-OSS 120B | Routing, grading, rewriting, answer generation |
+| Embeddings | Hugging Face Sentence Transformers | Convert HR documents into numerical vectors |
+| Embedding model | all-MiniLM-L6-v2 | Generate document and query embeddings |
+| Vector DB | Pinecone | Store and Retrieve Private enterprise HR knowledge base |
 | External search | Tavily | Fallback when company HR KB is insufficient |
 | API | FastAPI | Backend and REST endpoints |
 | Frontend | HTML/CSS/JavaScript | Employee-facing interface |
 | Audit | SQLite | Decision-path logging |
 | Packaging | Docker | Reproducible deployment |
+| Document Processing | PDF, TXT, Markdown(md), DOCX loaders | Extract and process HR documents |
+| Development | Python, VS Code | Application development |
 
 ## 6. Project Structure
 
 ```text
-Enterprise-HR-Policy-Agentic-RAG-Copilot/
+Enterprise-HR-Policy-Employee-Support-Agentic-RAG-Copilot/
+│
+├── .vscode/
+│
 ├── app/
-│   ├── api/routes.py
-│   ├── core/config.py
-│   ├── core/logging.py
-│   ├── rag/state.py
-│   ├── rag/vectorstore.py
-│   ├── rag/workflow.py
-│   ├── services/audit.py
-│   ├── services/ingestion.py
+│   ├── api/
+│   │   └── routes.py
+│   │
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   └── logging.py
+│   │
+│   ├── rag/
+│   │   ├── __init__.py
+│   │   ├── state.py
+│   │   ├── vectorstore.py
+│   │   └── workflow.py
+│   │
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── audit.py
+│   │   └── ingestion.py
+│   │
 │   └── main.py
-├── data/sample_kb/
-│   ├── company_hr_handbook.md
-│   └── hr_operations_runbook.md
+│
+├── data/
+│   ├── sample_kb/
+│   │   ├── company_hr_handbook.md
+│   │   └── hr_operations_runbook.md
+│   │
+│   └── audit.db
+│
+├── docs/
+│   ├── architecture.png
+│   └── Enterprise_HR_Agentic_RAG_Problem_Statement.pdf
+│
 ├── static/
-│   ├── css/style.css
-│   └── js/app.js
-├── templates/index.html
+│   ├── css/
+│   │   └── style.css
+│   │
+│   └── js/
+│       └── app.js
+│
+├── templates/
+│   └── index.html
+│
 ├── uploads/
-├── Dockerfile
+│
+├── .env
+├── .gitignore
+├── Agentic_RAG.ipynb
+├── create_project.py
 ├── ingest_sample_kb.py
+├── LICENSE
+├── README.md
 ├── requirements.txt
 ├── run.py
-└── README.md
+├── steps.md
+└── test.py
 ```
 
 ## 7. Setup
@@ -194,15 +240,27 @@ pip install -r requirements.txt
 Copy `.env.example` to `.env` and add your keys.
 
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
-TAVILY_API_KEY=your_tavily_api_key_here
-PINECONE_API_KEY=your_pinecone_api_key_here
-PINECONE_INDEX_NAME=fde-hr-policy-rag
-PINECONE_NAMESPACE=company-hr-kb
+# Groq LLM
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+
+# OpenAI (only if used elsewhere in your application)
+OPENAI_API_KEY=your_openai_api_key
 OPENAI_MODEL=gpt-4o-mini
-EMBEDDING_MODEL=text-embedding-3-small
-ADMIN_API_KEY=change-me-in-production
-APP_ENV=development
+
+# Tavily Search
+TAVILY_API_KEY=your_tavily_api_key
+
+# Pinecone
+PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_INDEX_NAME=fde-hr-policy-rag-384
+PINECONE_NAMESPACE=company-hr-kb
+
+# Hugging Face Embeddings
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+
+# Application
+ADMIN_API_KEY=your_admin_api_key
 ```
 
 ### Step 4 — Load sample HR knowledge
@@ -224,39 +282,106 @@ Open `http://127.0.0.1:8080` and FastAPI docs at `http://127.0.0.1:8080/docs`.
 ### Demo A — Private KB Success
 Ask: **How many annual leave days do employees receive?**
 
+Expected result: Full-time employees receive 20 days of paid
+annual leave per calendar year.
+
 Expected path:
 
 ```text
 Router → KB
-Private KB Retrieval
-KB Grade → GOOD
-Generate from Private KB
+Private KB Retrieval → 4 chunks (if configured)
+KB Evidence Grade → GOOD
+Answer Generation → PRIVATE KB
+Final Source → private_kb
 ```
 
 ### Demo B — Company Policy Question
-Ask: **How many days per week can I work remotely?**
+Ask: **What is our remote work policy?**
 
-Expected result: answer from the internal HR handbook, without web search.
+Expected result: Eligible employees may work remotely for up to
+2 days per week, subject to team requirements
+and manager approval.
 
 ### Demo C — External / Current Information
-Ask: **What are the latest public holiday rules in Bangladesh?**
+Ask: **What are the latest public holiday rules in India?**
 
 Expected path when internal HR documents are insufficient:
 
 ```text
 Router → KB
 Private KB Retrieval
-KB Grade → WEAK
-Tavily Search
-Web Grade → GOOD
-Web Answer
+KB Grade → WEAK (if evidence is insufficient)
+Tavily Web Search
+Web Evidence Grading
+Generate External Answer
 ```
 
 ### Demo D — Weak Query Rewrite
 Ask an ambiguous HR question such as: **What happens if mine is wrong?**
 
 If neither private nor web evidence is sufficient, the workflow can rewrite the query, retry the KB, and eventually stop with insufficient evidence rather than hallucinating.
+Router → KB
+Private KB Retrieval
+Evidence Grade → WEAK
+Web Search → If appropriate
+Rewrite Query
+Retry Retrieval
+Insufficient Evidence → If still unsupported
+
 
 ## 9. What Changed From the IT Support Reference
 
-The application structure, graph topology, API shape, retrieval logic, ingestion layer, audit layer, Docker setup, and frontend behavior remain the same. Only domain-specific elements were changed: HR prompts, HR configuration names, UI wording, example questions, sample documents, and documentation.
+This project adapts the original Agentic RAG architecture
+into an Enterprise HR Policy and Employee Support Copilot.
+
+The following domain-specific modifications were made:
+
+1. Business domain changed from IT Support to HR Policy
+   and Employee Support.
+
+2. Knowledge base updated with company HR documents,
+   including leave policies, remote-work guidelines,
+   attendance rules, and employee benefits.
+
+3. Embedding technology configured using Hugging Face
+   Sentence Transformers with all-MiniLM-L6-v2.
+
+4. Private document storage and retrieval implemented
+   using Pinecone.
+
+5. LLM integration configured using Groq API and
+   GPT-OSS 120B.
+
+6. External information retrieval integrated using
+   Tavily Search as a fallback mechanism.
+
+7. HR-specific prompts, routing rules, evidence grading,
+   and answer generation implemented using LangGraph.
+
+8. Frontend updated with an Employee Knowledge Copilot
+   interface and Agent Trace panel.
+
+9. Audit logging implemented to monitor user questions,
+   retrieved sources, and agent execution paths.
+
+10. Sample company HR documentation added for testing
+    private knowledge-base retrieval.
+
+The application structure, graph topology, API shape, retrieval logic, ingestion layer, audit layer, Docker setup, and frontend behavior remain the same. Only domain-specific elements were changed: HR prompts, HR configuration names, UI wording, example questions, sample documents, and documentation.    
+
+
+## 10. Additional improvements I recommend
+## Key Features
+
+- Agentic RAG using LangGraph.
+- Private HR knowledge-base retrieval.
+- Semantic search using Sentence Transformers.
+- Pinecone vector database integration.
+- Groq LLM integration.
+- Tavily web search fallback.
+- Automatic evidence grading.
+- Query rewriting and retry mechanism.
+- PDF document ingestion.
+- Employee-facing chatbot interface.
+- Agent execution trace.
+- Audit logging.
