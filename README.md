@@ -303,6 +303,9 @@ Ask: **What is our remote work policy?**
 Expected result: Eligible employees may work remotely for up to
 2 days per week, subject to team requirements
 and manager approval.
+```text
+Expected source: private_kb
+```
 
 ### Demo C — External / Current Information
 Ask: **What are the latest public holiday rules in India?**
